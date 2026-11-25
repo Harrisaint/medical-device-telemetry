@@ -113,6 +113,54 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
     mem_limit: 256m
 
+  analytics-init:
+    profiles: [airflow, dashboard]
+    build:
+      context: .
+      dockerfile: docker/telemetry.Dockerfile
+      target: consumer
+    entrypoint: [python, -m, telemetry.analytics_setup]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *postgres-env
+      AIRFLOW_METADATA_PASSWORD: ${AIRFLOW_METADATA_PASSWORD:-}
+      AIRFLOW_ANALYTICS_PASSWORD: ${AIRFLOW_ANALYTICS_PASSWORD:-}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    volumes:
+      - ./sql/migrations/002_analytics.sql:/opt/project/002_analytics.sql:ro
+    mem_limit: 256m
+
+  airflow:
+    profiles: [airflow]
+    image: apache/airflow:3.3.2-python3.12
+    command: [standalone]
+    depends_on:
+      analytics-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_CMD: python /opt/project/metadata_uri.py
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: '2'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://127.0.0.1:8080/execution/
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: '1'
+      AIRFLOW__API__WORKERS: '1'
+      AIRFLOW__API__HOST: 0.0.0.0
+      AIRFLOW_METADATA_PASSWORD: ${AIRFLOW_METADATA_PASSWORD:-}
+      AIRFLOW_ANALYTICS_PASSWORD: ${AIRFLOW_ANALYTICS_PASSWORD:-}
+      TELEMETRY_DB: ${POSTGRES_DB:-telemetry}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./airflow/metadata_uri.py:/opt/project/metadata_uri.py:ro
+      - ./sql/analytics:/opt/project/analytics:ro
+      - airflow-logs:/opt/airflow/logs
+    ports:
+      - 127.0.0.1:8080:8080
+    mem_limit: 2g
+
   postgres:
     image: postgres:17.12-bookworm
     environment: *postgres-env
@@ -130,3 +178,4 @@ services:
 volumes:
   kafka-data:
   postgres-data:
+  airflow-logs:
