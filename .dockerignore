@@ -5,6 +5,11 @@
 !requirements/producer.txt
 !requirements/consumer.txt
 !requirements/test.txt
+!requirements/dashboard.txt
+!dashboard/
+!dashboard/*.py
+!dashboard/.streamlit/
+!dashboard/.streamlit/config.toml
 !src/
 !src/telemetry/
 !src/telemetry/*.py
@@ -16,3 +21,4 @@
 !sql/
 !sql/migrations/
 !sql/migrations/001_initial.sql
+!sql/migrations/002_analytics.sql

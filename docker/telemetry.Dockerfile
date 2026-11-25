@@ -1,9 +1,11 @@
-FROM python:3.12.16-slim-bookworm AS base
+FROM python:3.12.16-slim-bookworm AS python-base
 
 ENV PYTHONPATH=/app/src \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 WORKDIR /app
+
+FROM python-base AS base
 COPY requirements/producer.txt ./requirements/producer.txt
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/producer.txt \
     && python -m pip check
@@ -32,3 +34,24 @@ ENTRYPOINT ["python", "-m", "telemetry.producer"]
 FROM consumer-base AS consumer
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "telemetry.consumer"]
+
+FROM python-base AS dashboard-base
+ENV PYTHONPATH=/app
+COPY requirements/dashboard.txt ./requirements/dashboard.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/dashboard.txt \
+    && python -m pip check
+COPY dashboard ./dashboard
+
+FROM dashboard-base AS dashboard
+WORKDIR /app/dashboard
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.headless=true"]
+
+FROM dashboard-base AS dashboard-tests
+COPY requirements/test.txt ./requirements/test.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/test.txt \
+    && python -m pip check
+COPY tests/integration/test_dashboard.py ./tests/integration/
+COPY sql/migrations/ ./sql/migrations/
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests/integration/test_dashboard.py"]

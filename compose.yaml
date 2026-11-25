@@ -161,6 +161,39 @@ services:
       - 127.0.0.1:8080:8080
     mem_limit: 2g
 
+  dashboard:
+    profiles: [dashboard]
+    build:
+      context: .
+      dockerfile: docker/telemetry.Dockerfile
+      target: dashboard
+    depends_on:
+      analytics-init:
+        condition: service_completed_successfully
+    environment:
+      TELEMETRY_DB: ${POSTGRES_DB:-telemetry}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    ports:
+      - 127.0.0.1:8501:8501
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  dashboard-tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: docker/telemetry.Dockerfile
+      target: dashboard-tests
+    environment:
+      <<: *postgres-env
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    mem_limit: 512m
+
   postgres:
     image: postgres:17.12-bookworm
     environment: *postgres-env
