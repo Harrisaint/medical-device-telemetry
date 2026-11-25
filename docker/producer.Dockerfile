@@ -1,0 +1,24 @@
+FROM python:3.12.16-slim-bookworm AS base
+
+ENV PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements/producer.txt ./requirements/producer.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/producer.txt \
+    && python -m pip check
+COPY src/telemetry ./src/telemetry
+
+FROM base AS tests
+COPY requirements/test.txt ./requirements/test.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/test.txt \
+    && python -m pip check
+COPY tests/unit ./tests/unit
+COPY tests/integration/*.py ./tests/integration/
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider"]
+CMD ["-q", "tests/unit"]
+
+FROM base AS runtime
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "telemetry.producer"]

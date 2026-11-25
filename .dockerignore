@@ -1,0 +1,14 @@
+**
+!docker/
+!docker/producer.Dockerfile
+!requirements/
+!requirements/producer.txt
+!requirements/test.txt
+!src/
+!src/telemetry/
+!src/telemetry/*.py
+!tests/
+!tests/unit/
+!tests/unit/*.py
+!tests/integration/
+!tests/integration/*.py

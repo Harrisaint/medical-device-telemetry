@@ -34,7 +34,7 @@ services:
 
   kafka-init:
     image: *kafka-image
-    profiles: [setup]
+    profiles: [setup, stream]
     depends_on:
       kafka:
         condition: service_healthy
@@ -58,6 +58,33 @@ services:
       - retention.bytes=134217728
       - --config
       - segment.bytes=16777216
+    mem_limit: 256m
+
+  producer:
+    profiles: [stream]
+    build:
+      context: .
+      dockerfile: docker/producer.Dockerfile
+      target: runtime
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      KAFKA_TOPIC: ${KAFKA_TOPIC:-telemetry.v1}
+    mem_limit: 256m
+    stop_grace_period: 15s
+
+  producer-tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: docker/producer.Dockerfile
+      target: tests
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
     mem_limit: 256m
 
   postgres:

@@ -1,0 +1,1 @@
+"""Synthetic robotic device telemetry."""
