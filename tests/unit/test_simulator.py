@@ -48,7 +48,9 @@ def test_schema_round_trip_and_time_normalization():
 @pytest.mark.parametrize(("field", "invalid"), [
     ("event_id", "bad-uuid"),
     ("event_at", "2026-01-01T00:00:00"),
+    ("event_at", "0001-01-01T00:00:00+01:00"),
     ("device_id", "  "),
+    ("device_id", "robot\x00identifier"),
     ("procedure_id", ""),
     ("device_status", "unknown"),
     ("temperature_c", "36.5"),

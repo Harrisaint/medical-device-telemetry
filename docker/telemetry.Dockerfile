@@ -9,12 +9,18 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/pro
     && python -m pip check
 COPY src/telemetry ./src/telemetry
 
-FROM base AS tests
+FROM base AS consumer-base
+COPY requirements/consumer.txt ./requirements/consumer.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/consumer.txt \
+    && python -m pip check
+
+FROM consumer-base AS tests
 COPY requirements/test.txt ./requirements/test.txt
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/test.txt \
     && python -m pip check
 COPY tests/unit ./tests/unit
 COPY tests/integration/*.py ./tests/integration/
+COPY sql/migrations/001_initial.sql ./sql/migrations/001_initial.sql
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider"]
 CMD ["-q", "tests/unit"]
@@ -22,3 +28,7 @@ CMD ["-q", "tests/unit"]
 FROM base AS runtime
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "telemetry.producer"]
+
+FROM consumer-base AS consumer
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "telemetry.consumer"]

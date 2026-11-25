@@ -1,7 +1,6 @@
 """Publish synthetic telemetry and report broker delivery outcomes."""
 
 import argparse
-import json
 import logging
 import os
 import signal
@@ -15,26 +14,12 @@ from uuid import UUID
 
 from confluent_kafka import KafkaError, KafkaException, Message, Producer
 
+from telemetry.log import configure_logging, log_event
 from telemetry.simulator import Simulator, encode_event
 
-LOGGER = logging.getLogger(__name__)
 DELIVERY_TIMEOUT_MS = 8_000
 FLUSH_TIMEOUT_SECONDS = 10
 QUEUE_WAIT_SECONDS = 2
-
-
-class JsonLogFormatter(logging.Formatter):
-    def format(self, record: logging.LogRecord) -> str:
-        return json.dumps({
-            "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
-            "level": record.levelname,
-            "event": record.getMessage(),
-            **getattr(record, "details", {}),
-        })
-
-
-def log_event(level: int, event: str, **details: object) -> None:
-    LOGGER.log(level, event, extra={"details": details})
 
 
 @dataclass
@@ -142,9 +127,7 @@ def publish(producer: Producer, topic: str, args: argparse.Namespace, stop: Even
 
 def main() -> int:
     args = parse_args()
-    handler = logging.StreamHandler()
-    handler.setFormatter(JsonLogFormatter())
-    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    configure_logging()
     stop = Event()
 
     def request_stop(_signum, _frame):
