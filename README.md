@@ -2,6 +2,10 @@
 
 A local data engineering portfolio project for streaming telemetry from simulated robotic medical devices. The default fleet has 10 devices, and all measurements and procedure IDs are fictional. The project uses no patient data.
 
+## Verification status
+
+The streaming pipeline, Airflow hourly workflow, and dashboard have passed live acceptance checks. An isolated 10,000-event benchmark verified 10,000 Kafka acknowledgments and 10,000 unique PostgreSQL rows. During dashboard image extraction, Docker encountered a full-disk error. After capacity recovered and Docker Desktop restarted, the builds and dashboard tests passed. Persistent volumes were preserved.
+
 ## Current architecture
 
 ```mermaid
@@ -14,6 +18,10 @@ flowchart LR
     Consumer -->|Offset commit after database commit| K
     SQL[Initial SQL schema] --> P
     P --> PV[(PostgreSQL named volume)]
+    P --> Airflow[Airflow hourly SQL and quality checks]
+    Airflow --> Aggregates[(Hourly metrics and run audit)]
+    P --> Dashboard[Streamlit read-only dashboard]
+    Aggregates --> Dashboard
 ```
 
 `telemetry.v1` starts with three partitions and one replica. Kafka and PostgreSQL share the Compose network. Their ports are available to other project containers at `kafka:9092` and `postgres:5432`. Setup and diagnostics use PowerShell and `docker compose exec` from the host.
@@ -161,7 +169,73 @@ The live suite creates unique Kafka topics and groups and disposable PostgreSQL 
 
 The verified Phase 3 run on Docker Desktop observed 108 deliveries, 100 telemetry rows, five duplicate deliveries, and three quarantine rows in 4.218 seconds, including the initial consumer group join. Replay made 108 duplicate detections and left both table counts unchanged. These are correctness-test results for one local run.
 
-## Version verification
+## Optional Airflow and dashboard
+
+Initialize any missing local passwords from PowerShell. The script preserves existing nonblank values and writes only the ignored project `.env`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Initialize-LocalEnvironment.ps1
+docker compose --profile airflow --profile dashboard up -d --build airflow dashboard
+```
+
+Airflow is available at `http://localhost:8080` and Streamlit at `http://localhost:8501`. Both published ports bind to loopback. Airflow uses its standalone local launcher with LocalExecutor, two task slots, one parser, and a 2 GiB container limit. Inspect the locally generated Airflow login credentials with `docker compose logs airflow` and keep them private. The dashboard is capped at 512 MiB and reads through `telemetry_dashboard`, which has no write grants and cannot read original quarantine payloads.
+
+The setup service applies the additive analytics migration and creates a separate `telemetry_airflow` metadata database owned by `telemetry_airflow_meta`. The task role `telemetry_airflow` can read source records and update analytics tables. The dashboard and Airflow use separate generated passwords. The original local bootstrap user remains the consumer's database user, which is a limitation of this development stack.
+
+The hourly DAG uses half-open UTC windows `[start, end)`. Each run refreshes the three completed hours ending at its Airflow interval boundary. Accepted measurements are grouped by device event time. Invalid-event counts use quarantine ingestion time and are global because rejected payloads may have no trustworthy device identifier. Each transaction replaces its window, checks source and aggregate counts plus average/max consistency, and records success only when every check passes. Repeatable-read isolation keeps those checks on one database snapshot.
+
+An event arriving after its event hour has closed is included by a subsequent run while that hour remains in the three-hour lookback. Older arrivals require a manual historical rerun. For example:
+
+```powershell
+docker compose exec -T airflow airflow dags test telemetry_hourly '2026-07-01T03:00:00+00:00'
+```
+
+The command processes the three hours ending at the given UTC boundary. A known-fixture acceptance run verified averages, maxima, counts, rerun stability, late arrivals, and rollback on a deliberately failed quality check. A scheduled run succeeded through the actual scheduler. Another check persisted a new Kafka event while Airflow was stopped.
+
+The dashboard offers device and time-window filters, ingestion counts by minute, latest device readings, five-minute sensor averages, hourly aggregates, validation reasons, and the last successful aggregation timestamp. Accepted totals are all-time values for the selected device. Recent reporting uses the last five minutes of ingestion time. Quarantine remains global under device filtering. A refresh button reloads the database snapshot. Live PostgreSQL and Streamlit AppTest checks verified query results, filtering, empty data, connection failures, and denied writes and payload access.
+
+## Benchmark and complete verification
+
+The configurable benchmark creates a unique topic, consumer group, and temporary database. It preserves existing project data and removes only its own fixtures. Results are written to `results/benchmark.json` after successful verification. The timer includes producer startup, publication, consumer group join, database writes, and final offset confirmation. The event-to-ingestion percentiles include queueing and depend on the shared host clock. The benchmark uses one consumer and three partitions with one replica.
+
+```powershell
+docker compose build producer-tests dashboard-tests
+docker compose run --rm --no-deps producer-tests
+docker compose run --rm --no-deps producer-tests -q -s tests/integration/test_kafka_producer.py tests/integration/test_kafka_postgres_consumer.py
+docker compose run --rm --no-deps dashboard-tests
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/integration/verify-airflow.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Benchmark.ps1 -Count 10000 -Rate 1000 -Timeout 180
+```
+
+The Airflow check requires the optional Airflow service and the streaming consumer to be running. The Phase 1 recreate test is also available in `tests/integration/verify-phase1.ps1` and temporarily takes down the Compose services. Restart the consumer and optional services afterward.
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Verify-Project.ps1` runs the builds and complete regression sequence. It recreates service containers for the persistence check and preserves named volumes. Airflow needs time to finish startup before its acceptance command can connect to the execution API.
+
+The suite includes 33 unit tests, five live Kafka/PostgreSQL tests, four producer integration tests, two dashboard tests, infrastructure persistence checks, and the Airflow acceptance script. Builds install pinned dependencies and execute `pip check`. The final run passed 33 unit tests in 0.28 seconds, all nine streaming integration tests in 74.99 seconds, and both dashboard tests in 1.67 seconds. The volume-preserving infrastructure check passed in 31.9 seconds.
+
+The measured benchmark published and acknowledged 10,000 events and persisted 10,000 unique telemetry rows, with zero rejects, duplicates, or processing failures. Total elapsed time was **22.395 seconds**, or **446.53 events/s observed end-to-end throughput**. Publication was paced at a configured target of 1,000 events/s. Event-to-ingestion latency was **8,462.70 ms at p50** and **11,570.51 ms at p95**, including Kafka queueing. The sequential consumer's per-record database and offset commits allow backlog to accumulate during faster publication. This is one local development run and does not establish maximum capacity. The machine-readable result is [results/benchmark.json](results/benchmark.json).
+
+The host reports an AMD Ryzen 7 7840HS processor, and Docker reports 16 logical CPUs with about 7.36 GiB available memory. This is a Windows Docker Desktop development environment. A post-benchmark Docker snapshot reported about 416.5 MiB for Kafka, 70.18 MiB for PostgreSQL, and 46.22 MiB for the dashboard. That snapshot describes approximate resident container memory after completion, and excludes benchmark process peak memory. CPU and memory vary during the run.
+
+## Portfolio demonstration
+
+1. Initialize `.env`, build the producer and consumer, and start the consumer using the streaming commands above.
+2. Publish a finite seeded batch and inspect typed PostgreSQL rows and consumer logs.
+3. Start the optional services and show device filters, ingestion history, event-time sensor trends, and successful hourly SQL results.
+4. Show the isolated reliability tests for duplicate deliveries, crash recovery, database outages, and rebalance handling.
+5. Run the configurable benchmark and discuss its measured counts, wall-clock throughput, and environment limits.
+
+Stop the optional services with `docker compose stop airflow dashboard`. Stop all project services with `docker compose down`, which preserves named volumes. Rebuild images after source changes. Docker Desktop uses named volumes for Kafka, PostgreSQL, and Airflow logs. Preserve these when recovering Docker storage problems.
+
+## Resume bullets
+
+- Built a containerized synthetic medical-device telemetry pipeline using Python, Kafka KRaft, Pydantic, and PostgreSQL, verifying 10,000 persisted events at 446.53 events/s in a local end-to-end benchmark.
+- Verified idempotent ingestion with live tests covering 100 unique events, five duplicate deliveries, three quarantined records, replay, database outages, graceful shutdown, and consumer rebalancing.
+- Implemented and verified an Airflow hourly SQL workflow with UTC windows, a late-arrival lookback, idempotent aggregate refreshes, transactional quality checks, and independent streaming ingestion.
+
+See [the interview study guide](docs/interview-guide.md) for the event walkthrough and engineering tradeoffs.
+
+## Verified dependency versions
 
 The Phase 1 services use `apache/kafka:4.3.1` and `postgres:17.12-bookworm`. In a temporary Linux container based on `python:3.12.16-slim-bookworm`, these candidate pins installed together, imported, and passed `pip check`:
 

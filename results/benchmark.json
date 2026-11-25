@@ -1,0 +1,20 @@
+{
+  "count": 10000,
+  "configured_rate_events_s": 1000.0,
+  "seed": 42,
+  "devices": 10,
+  "partitions": 3,
+  "consumer_processes": 1,
+  "published": 10000,
+  "kafka_acknowledged": 10000,
+  "unique_rows": 10000,
+  "rejected": 0,
+  "duplicates": 0,
+  "failed": 0,
+  "elapsed_seconds": 22.395,
+  "observed_events_s": 446.53,
+  "event_to_ingestion_p50_ms": 8462.7,
+  "event_to_ingestion_p95_ms": 11570.51,
+  "latency_definition": "ingested_at minus event_at, including publish pacing and Kafka queue time",
+  "timing_definition": "before producer launch through matching SQL rows and committed Kafka offsets; includes group join"
+}
