@@ -42,21 +42,31 @@ try {
     $env:COMPOSE_ENV_FILES = [IO.Path]::GetFullPath((Join-Path $repo $EnvironmentFile))
     $env:AIRFLOW_PORT = "$AirflowPort"
     $env:DASHBOARD_PORT = "$DashboardPort"
+    # Linux bind mounts retain host ownership; let test processes write reports
+    # as the invoking user. Windows Docker Desktop handles the mount mapping.
+    $testUserArgs = @()
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Unix) {
+        $testHostUid = id -u
+        Assert-Command 'Test report user lookup'
+        $testHostGid = id -g
+        Assert-Command 'Test report group lookup'
+        $testUserArgs = @('--user', "${testHostUid}:${testHostGid}")
+    }
     Invoke-Step 'compose' { docker compose --profile airflow --profile dashboard --profile test config --quiet; Assert-Command 'Compose validation' }
     Invoke-Step 'build' { docker compose build producer consumer producer-tests dashboard dashboard-tests; Assert-Command 'Build' }
     Invoke-Step 'infrastructure' { & (Join-Path $repo 'tests/integration/verify-phase1.ps1') }
     Invoke-Step 'infrastructure-failure-cleanup' { & (Join-Path $repo 'tests/integration/verify-cleanup.ps1') }
     Invoke-Step 'dashboard-setup' { docker compose --profile dashboard up -d --wait --wait-timeout 180 consumer dashboard; Assert-Command 'Dashboard startup' }
     Invoke-Step 'unit' {
-        docker compose run --rm --no-deps -v "${reportDir}:/results" producer-tests -q tests/unit --junitxml=/results/unit.xml
+        docker compose run --rm --no-deps @testUserArgs -v "${reportDir}:/results" producer-tests -q tests/unit --junitxml=/results/unit.xml
         Assert-Command 'Unit tests'
     }
     Invoke-Step 'streaming' {
-        docker compose run --rm --no-deps -v "${reportDir}:/results" producer-tests -q tests/integration/test_kafka_producer.py tests/integration/test_kafka_postgres_consumer.py --junitxml=/results/streaming.xml
+        docker compose run --rm --no-deps @testUserArgs -v "${reportDir}:/results" producer-tests -q tests/integration/test_kafka_producer.py tests/integration/test_kafka_postgres_consumer.py --junitxml=/results/streaming.xml
         Assert-Command 'Streaming tests'
     }
     Invoke-Step 'dashboard' {
-        docker compose run --rm --no-deps -v "${reportDir}:/results" dashboard-tests --junitxml=/results/dashboard.xml
+        docker compose run --rm --no-deps @testUserArgs -v "${reportDir}:/results" dashboard-tests --junitxml=/results/dashboard.xml
         Assert-Command 'Dashboard tests'
     }
     if (-not $SkipAirflow) {
