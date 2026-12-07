@@ -10,7 +10,7 @@ All devices, procedures, and measurements are fictional. This is a data engineer
 - **Real service tests:** database outages, failed acknowledgments, duplicates, replay, shutdown, and consumer rebalances are exercised against local Kafka and PostgreSQL.
 - **Independent analytics:** hourly UTC SQL refreshes a three-hour lookback and rolls back on failed quality checks.
 - **Read-only operations view:** event and insertion clocks are labeled explicitly; original quarantine payloads are inaccessible to the dashboard role.
-- **Measured evidence:** three new 10,000-event trials reconciled every expected UUID, with 435.44–479.66 events/s observed batch-completion throughput. See [benchmark evidence](#benchmark-methodology-and-results) for conditions and the original result.
+- **Measured evidence:** four new 10,000-event runs reconciled every expected UUID, with 401.11–479.66 events/s observed batch-completion throughput. See [benchmark evidence](#benchmark-methodology-and-results) for conditions and the original result.
 
 ![Rendered dashboard with synthetic telemetry](docs/images/dashboard-overview.png)
 
@@ -142,7 +142,7 @@ To replay retained data independently, use a different group:
 docker compose run --rm -e CONSUMER_GROUP_ID=telemetry-manual-replay consumer
 ```
 
-Stop the foreground replay with Ctrl+C. Already stored telemetry/quarantine rows are deduplicated. Kafka retention limits available history. Do not reset production-like checkpoints merely to demonstrate replay. A custom `KAFKA_TOPIC` must be created separately; the initializer creates `telemetry.v1`.
+Stop the foreground replay with Ctrl+C. Already stored telemetry/quarantine rows are deduplicated, and the new group leaves the original group's checkpoints intact. Kafka retention limits available history. A custom `KAFKA_TOPIC` must be created separately; the initializer creates `telemetry.v1`.
 
 ## Automated testing and CI
 
@@ -154,7 +154,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Verify-Project.ps1
 
 The script creates an ignored `.env.verify`, chooses a new `mdt-verify-*` project name, uses UI ports 18080/18501, builds containers, verifies infrastructure persistence, runs Pytest, waits for Airflow components, and exercises acceptance and failure-cleanup scenarios. It refuses existing project containers/volumes and stops its services afterward while preserving verification volumes. Use different `-AirflowPort`/`-DashboardPort` values if occupied. `-KeepRunning` retains the running isolated stack; `-SkipAirflow` runs the lighter correctness path.
 
-JUnit XML, a step manifest, and sanitized diagnostics are written under `results/mdt-verify-*/`. Airflow standalone logs are excluded from diagnostics because they contain a generated UI password. Never run destructive persistence tests against data you need to keep; the verification wrapper provides isolation.
+JUnit XML, a step manifest, and sanitized diagnostics are written under `results/mdt-verify-*/`. A clean-checkout verification with fresh volumes passed all stages; [its manifest](results/mdt-verify-20261207-clean/verification.json) identifies the tested revision. Airflow standalone logs are excluded from diagnostics because they contain a generated UI password. The verification wrapper isolates the container-recreation checks from development data.
 
 The suite contains **42 unit cases and 11 integration cases**. Integration tests cover real Kafka delivery, persistence, malformed records, duplicates, replay, database interruption, acknowledgment failure, graceful shutdown, rebalances, dashboard queries, and denied permissions. Additional PowerShell checks verify volume persistence, Airflow windows/rollback, and failure-path fixture cleanup. [Recorded verification](docs/verification.md) distinguishes actual runs from unverified environments.
 
@@ -178,10 +178,11 @@ New timestamped artifacts under `results/benchmarks/` include UTC time, Git revi
 | [New trial 1](results/benchmarks/20261207T072016609Z/trial-1.json) | 10,000 | 22.965 s | 435.44 events/s | Exact IDs match; zero missing/unexpected |
 | [New trial 2](results/benchmarks/20261207T072016609Z/trial-2.json) | 10,000 | 21.805 s | 458.60 events/s | Exact IDs match; zero missing/unexpected |
 | [New trial 3](results/benchmarks/20261207T072016609Z/trial-3.json) | 10,000 | 20.848 s | 479.66 events/s | Exact IDs match; zero missing/unexpected |
+| [Separate clean-checkout run](results/benchmarks/20261207T073654753Z/trial-1.json) | 10,000 | 24.931 s | 401.11 events/s | Exact IDs match; clean tracked worktree |
 
 The historical result is preserved unchanged. Its timestamp, exact revision, and image IDs were not recorded and have not been invented. New measurements and their conditions are summarized in [verification evidence](docs/verification.md).
 
-The three new trials ran sequentially on the documented Windows/Docker allocation with Airflow, the dashboard, and the normal consumer present. Median observed throughput was 458.60 events/s. The worktree was dirty during documentation preparation; artifacts record that fact, the base revision, source digest, and actual image identifiers. The range includes the historical result and is not evidence of a controlled performance improvement.
+The first three trials ran sequentially on the documented Windows/Docker allocation with Airflow, the dashboard, and the normal consumer present; their median was 458.60 events/s. They recorded a dirty worktree during publication preparation. A separate clean-checkout run recorded 401.11 events/s. All artifacts retain their conditions, revision, source digest, and image identifiers. The variation, including the lower clean-checkout result, is not evidence of a controlled performance improvement.
 
 Throughput is **finite batch completion**, timed from producer launch through SQL count and Kafka checkpoint confirmation, including group join. It does not establish maximum or steady-state ingestion capacity. A configured 1,000 events/s is a publication target, not a measured ingestion rate.
 

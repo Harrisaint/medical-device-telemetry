@@ -1,0 +1,129 @@
+﻿{
+    "git_revision":  "987ae69692885c5eea7dc7e586c1074b39b171be",
+    "tracked_worktree_dirty":  false,
+    "source_tree_sha256":  "2994548ba8d7b5f500667f84f1c695276250b9ab21c0971f2207adda154aad52",
+    "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Benchmark.ps1 -Count 10000 -Rate 1000 -Timeout 180 -Trials 1 -ProjectName mdt-verify-20261207-clean -EnvironmentFile .env.clean",
+    "host":  {
+                 "os":  "Microsoft Windows NT 10.0.26300.0",
+                 "processor":  "AMD Ryzen 7 7840HS with Radeon 780M Graphics",
+                 "shell":  "5.1.26100.9818"
+             },
+    "docker":  {
+                   "engine":  "29.9.3",
+                   "os":  "linux",
+                   "architecture":  "x86_64",
+                   "cpus":  16,
+                   "memory_bytes":  7899832320,
+                   "compose":  "5.7.1"
+               },
+    "images":  [
+                   {
+                       "id":  "sha256:9df9c8be4096b9cc626bd7cb1f2b8c712eef66c59c615f8c7e6200871ca10bd1",
+                       "tags":  [
+                                    "apache/airflow:3.3.2-python3.12"
+                                ],
+                       "repo_digests":  [
+                                            "apache/airflow@sha256:9df9c8be4096b9cc626bd7cb1f2b8c712eef66c59c615f8c7e6200871ca10bd1"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837",
+                       "tags":  [
+                                    "apache/kafka:4.3.1"
+                                ],
+                       "repo_digests":  [
+                                            "apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:6204f52f63da4e18d99e176affd9447b924a6684c264d580cfdcd5029b2ee7cb",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-analytics-init:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-analytics-init@sha256:6204f52f63da4e18d99e176affd9447b924a6684c264d580cfdcd5029b2ee7cb"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:43f4a3e73d2f070083d009da18151af2b083d9a7b3f99ac3d3f537309a1928c3",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-consumer:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-consumer@sha256:43f4a3e73d2f070083d009da18151af2b083d9a7b3f99ac3d3f537309a1928c3"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:0b0d0e6109368b14c622962f201a0b8cab63a6eb5b50a0b52c2adb65bbb7a879",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-dashboard:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-dashboard@sha256:0b0d0e6109368b14c622962f201a0b8cab63a6eb5b50a0b52c2adb65bbb7a879"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:90b77e8ca05fb27077f3b50ed98681e46a66c4e8a8e4e860e6481d13c853a49e",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-dashboard-tests:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-dashboard-tests@sha256:90b77e8ca05fb27077f3b50ed98681e46a66c4e8a8e4e860e6481d13c853a49e"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:ce0ef5d5bad1734dc8f613e8d6c57c20caf909c53e0cd2823d6a6333ee4c964c",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-producer:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-producer@sha256:ce0ef5d5bad1734dc8f613e8d6c57c20caf909c53e0cd2823d6a6333ee4c964c"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:aae374beb60c3102d5862e66ba992be2c2f11c9e4b214ca52ae6ea0acfa15d77",
+                       "tags":  [
+                                    "mdt-verify-20261207-clean-producer-tests:latest"
+                                ],
+                       "repo_digests":  [
+                                            "mdt-verify-20261207-clean-producer-tests@sha256:aae374beb60c3102d5862e66ba992be2c2f11c9e4b214ca52ae6ea0acfa15d77"
+                                        ]
+                   },
+                   {
+                       "id":  "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+                       "tags":  [
+                                    "postgres:17.12-bookworm"
+                                ],
+                       "repo_digests":  [
+                                            "postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7"
+                                        ]
+                   }
+               ],
+    "running_services":  [
+                             {
+                                 "Service":  "airflow",
+                                 "State":  "running",
+                                 "Health":  "healthy"
+                             },
+                             {
+                                 "Service":  "consumer",
+                                 "State":  "running",
+                                 "Health":  ""
+                             },
+                             {
+                                 "Service":  "dashboard",
+                                 "State":  "running",
+                                 "Health":  "healthy"
+                             },
+                             {
+                                 "Service":  "kafka",
+                                 "State":  "running",
+                                 "Health":  "healthy"
+                             },
+                             {
+                                 "Service":  "postgres",
+                                 "State":  "running",
+                                 "Health":  "healthy"
+                             }
+                         ]
+}

@@ -42,6 +42,32 @@ The first 1,000-event benchmark smoke attempt failed before measurement with `Mo
 
 A subsequent 1,000-event smoke run passed exact-ID reconciliation: [artifact](../results/benchmarks/20261207T071613832Z/trial-1.json). Its image metadata originally grouped IDs/tags into arrays; the full 10,000-event trial manifest maps each image independently. Smoke results are not used as the headline throughput measurement.
 
+## Clean-checkout verification
+
+A detached local Git worktree at **`987ae69`** supplied only committed project files. It had no existing environment file or verification state. A new project, `mdt-verify-20261207-clean`, used freshly generated `.env.clean` credentials, ports 28080/28501, and new Kafka/PostgreSQL/Airflow-log volumes. The earlier demo stack was stopped; the pre-existing development stack remained untouched.
+
+Executed from that clean worktree:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Verify-Project.ps1 -ProjectName mdt-verify-20261207-clean -EnvironmentFile .env.clean -AirflowPort 28080 -DashboardPort 28501 -KeepRunning
+```
+
+| Check | Actual outcome | Evidence |
+|---|---|---|
+| Unit cases | 42 passed; 0 failures/errors; 1.015 s | [JUnit](../results/mdt-verify-20261207-clean/unit.xml) |
+| Streaming integration | 9 passed; 0 failures/errors; 75.159 s | [JUnit](../results/mdt-verify-20261207-clean/streaming.xml) |
+| Dashboard integration | 2 passed; 0 failures/errors; 1.754 s | [JUnit](../results/mdt-verify-20261207-clean/dashboard.xml) |
+| Fresh initialization and builds | Passed; target Linux dependency installs/checks succeeded | [Step manifest](../results/mdt-verify-20261207-clean/verification.json) |
+| Infrastructure persistence and failure cleanup | Passed | Same manifest |
+| Airflow readiness, UTC aggregation, rerun, late arrival, rollback, and ingestion independence | Passed | Same manifest |
+| Deliberate independence-fixture failure cleanup | Passed | Same manifest |
+
+The manifest records a **clean tracked worktree**, unlike the earlier development run. This verifies fresh application state from committed sources on the tested Windows host. It does not establish a cold-cache image download on a new machine or remote GitHub clone availability before publication. Docker base images/build cache were available; some dependency layers were rebuilt and downloaded again.
+
+**Revision traceability:** after these checks, the owner approved replacing only preparation commit `987ae69` with `7ebfa6f` to remove escaped local paths from diagnostics and fix collection. The original six commits and `4892d27` were preserved. Runtime, test, dependency, Compose, and CI sources are unchanged between those preparation revisions; recorded test/benchmark revision fields remain their original observed values. See [revision mapping](../results/revision-map.json). The corrected collector was then exercised against the real isolated stack and its output checked for local credentials and escaped personal paths.
+
+CI YAML syntax/expected jobs parsed successfully using PyYAML inside the target Airflow container. Both the dashboard runtime and dashboard test image reported `packaging==26.4`.
+
 ## Repeated 10,000-event measurements
 
 ```powershell
@@ -60,6 +86,18 @@ All three verified 10,000 broker acknowledgments, 10,000 unique SQL rows, exact 
 
 The original [historical artifact](../results/benchmark.json) remains unchanged: 22.395 s and 446.53 events/s, with insertion p50/p95 of 8,462.70/11,570.51 ms under its original field names. It did not record exact-ID equality or full environment provenance. The new range spans the old result. This is not a controlled before/after optimization experiment.
 
+### Separate clean-checkout benchmark
+
+After correctness verification, executed from the clean worktree:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Benchmark.ps1 -Count 10000 -Rate 1000 -Timeout 180 -Trials 1 -ProjectName mdt-verify-20261207-clean -EnvironmentFile .env.clean
+```
+
+The [clean-checkout artifact](../results/benchmarks/20261207T073654753Z/trial-1.json) records revision `987ae69` and `tracked_worktree_dirty=false`. It verified 10,000 broker acknowledgments, 10,000 unique SQL rows, zero missing/unexpected IDs, matching set hashes, 10,000 offset acknowledgments, and checkpoints `[3000, 3000, 4000]`. It completed in **24.931 s, or 401.11 events/s**, with insertion p50/p95 **9,713.69/13,859.12 ms** and zero rejects/duplicates/processing failures.
+
+This lower result is retained alongside all three earlier trials. Across the four new 10,000-event runs, observed throughput ranged from 401.11 to 479.66 events/s. They were local development measurements with uncontrolled host activity, not a controlled capacity experiment. No additional trials were run to seek a higher score.
+
 Timing runs from producer launch to observed SQL count and committed partition checkpoints, including group join. Exact-ID hashing, shutdown, and fixture cleanup occur outside that timer. Event-to-insertion percentiles end before the database transaction commits; per-event acknowledgment latency is unmeasured. These finite batches do not establish steady-state capacity or generalize to production workloads.
 
 ## CI status and platform limits
@@ -67,3 +105,11 @@ Timing runs from producer launch to observed SQL count and committed partition c
 The workflow is implemented but **has not run on GitHub**. Windows/PowerShell is the verified host workflow; hosted Ubuntu/PowerShell Core execution remains unverified until the first hosted run. Container code executes in Linux in both designs. There is no performance gate or passing badge.
 
 Actions are pinned to upstream release commits: [checkout v5.0.0](https://github.com/actions/checkout/commit/08c6903cd8c0fde910a37f88322edcfb5dd907a8) and [upload-artifact v4.6.2](https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02). Diagnostics exclude Airflow standalone logs and replace known environment credentials before saving.
+
+## Publication review
+
+The final diagnostics collector saves only service/state/health/exit-code fields from Compose status, excluding labels with host bind-mount paths. Earlier saved diagnostics were sanitized while preserving their original status observations. A final scan includes repeated-backslash Windows paths as well as current credential values and common token/private-key patterns. Screenshots were visually reviewed. Local `.env*`, `.tools/`, and the temporary browser profile remain ignored.
+
+The original benchmark and resource snapshot are unchanged. No license, GitHub remote, repository, or push was created. Existing commit-author email remains public metadata if the history is published. Both isolated verification stacks were stopped while preserving their volumes; the original development containers remain stopped and preserved.
+
+The [machine-readable publication review](../results/publication-review.json) records the scan scope and observed outcomes. Superseded preparation objects may remain in local Git reflogs; they are not reachable through the publication branch or isolated worktree and are not included by a normal branch push.

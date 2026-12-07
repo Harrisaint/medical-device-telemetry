@@ -1,0 +1,64 @@
+﻿{
+    "timestamp_utc":  "2026-12-07T07:36:25.3081145Z",
+    "revision":  "987ae69692885c5eea7dc7e586c1074b39b171be",
+    "tracked_worktree_dirty":  false,
+    "project":  "mdt-verify-20261207-clean",
+    "airflow_skipped":  false,
+    "steps":  [
+                  {
+                      "name":  "compose",
+                      "status":  "passed",
+                      "seconds":  0.253
+                  },
+                  {
+                      "name":  "build",
+                      "status":  "passed",
+                      "seconds":  15.327
+                  },
+                  {
+                      "name":  "infrastructure",
+                      "status":  "passed",
+                      "seconds":  37.764
+                  },
+                  {
+                      "name":  "infrastructure-failure-cleanup",
+                      "status":  "passed",
+                      "seconds":  17.921
+                  },
+                  {
+                      "name":  "dashboard-setup",
+                      "status":  "passed",
+                      "seconds":  8.313
+                  },
+                  {
+                      "name":  "unit",
+                      "status":  "passed",
+                      "seconds":  2.319
+                  },
+                  {
+                      "name":  "streaming",
+                      "status":  "passed",
+                      "seconds":  76.537
+                  },
+                  {
+                      "name":  "dashboard",
+                      "status":  "passed",
+                      "seconds":  3.644
+                  },
+                  {
+                      "name":  "airflow-startup",
+                      "status":  "passed",
+                      "seconds":  20.339
+                  },
+                  {
+                      "name":  "airflow",
+                      "status":  "passed",
+                      "seconds":  50.273
+                  },
+                  {
+                      "name":  "airflow-failure-cleanup",
+                      "status":  "passed",
+                      "seconds":  60.136
+                  }
+              ]
+}

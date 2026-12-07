@@ -1,0 +1,52 @@
+﻿{
+    "recorded_test_revision":  "987ae69692885c5eea7dc7e586c1074b39b171be",
+    "sanitized_preparation_revision":  "7ebfa6fd82e8b740a85e6fb15b96b806ce364e4c",
+    "owner_approved":  true,
+    "reason":  "Remove host paths from diagnostics and fix collector; recorded measurement metadata retained unchanged",
+    "changed_files":  [
+                          "results/mdt-verify-20261207-a/diagnostics.txt",
+                          "scripts/Collect-Diagnostics.ps1"
+                      ],
+    "unchanged_sources":  [
+                              {
+                                  "path":  "src",
+                                  "git_object":  "2efa62a8651832a0e926d55f4b89fbe76f9c7734",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "tests",
+                                  "git_object":  "c10ec273dd8298b190699da8d3bfacfc17d82d2b",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "docker",
+                                  "git_object":  "55563f44435f9260ec7d1182fc51a6b2aa21891c",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "requirements",
+                                  "git_object":  "25f71a455b8817469e6fd74cc541cf8f15a3074f",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "airflow",
+                                  "git_object":  "3072916a8d2abd504ef69abcf48c64d355deb5ef",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "sql",
+                                  "git_object":  "4662adfec96e9d08e1e133c872ea04e7919ea755",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  "compose.yaml",
+                                  "git_object":  "57fc230506ba884fbee0f6defb030513c8233aae",
+                                  "unchanged":  true
+                              },
+                              {
+                                  "path":  ".github",
+                                  "git_object":  "bfb8a3b2fb448a3668cb5fbbfa25e4e53d96f0ac",
+                                  "unchanged":  true
+                              }
+                          ]
+}

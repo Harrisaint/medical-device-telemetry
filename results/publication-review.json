@@ -1,0 +1,53 @@
+﻿{
+    "timestamp_utc":  "2026-12-07T07:45:43.5027366Z",
+    "tested_revision":  "987ae69692885c5eea7dc7e586c1074b39b171be",
+    "sanitized_preparation_revision":  "7ebfa6fd82e8b740a85e6fb15b96b806ce364e4c",
+    "current_files_scanned":  97,
+    "reachable_blobs_scanned":  123,
+    "credential_or_personal_path_findings":  0,
+    "original_benchmark_unchanged":  true,
+    "original_resource_snapshot_unchanged":  true,
+    "github_remote_configured":  false,
+    "license_added":  false,
+    "commit_author_email_would_be_public":  true,
+    "pytest":  {
+                   "unit_passed":  42,
+                   "streaming_passed":  9,
+                   "dashboard_passed":  2,
+                   "failures":  0,
+                   "errors":  0
+               },
+    "hosted_ci":  "not executed",
+    "verified_host":  "Windows PowerShell with Docker Desktop Linux containers",
+    "verification_stacks":  "stopped, volumes preserved",
+    "development_stack":  "preserved, remains stopped",
+    "screenshots_visually_reviewed":  [
+                                          "dashboard-overview.png",
+                                          "dashboard-device-trends.png",
+                                          "dashboard-quarantine.png",
+                                          "airflow-success.png"
+                                      ],
+    "tracked_and_pending_publication_bytes":  810794,
+    "largest_files":  [
+                          {
+                              "path":  "docs/images/dashboard-quarantine.png",
+                              "bytes":  103035
+                          },
+                          {
+                              "path":  "docs/images/dashboard-overview.png",
+                              "bytes":  99099
+                          },
+                          {
+                              "path":  "docs/images/dashboard-device-trends.png",
+                              "bytes":  93376
+                          },
+                          {
+                              "path":  "docs/images/airflow-success.png",
+                              "bytes":  71132
+                          },
+                          {
+                              "path":  "results/mdt-verify-20261207-clean/diagnostics.txt",
+                              "bytes":  33033
+                          }
+                      ]
+}
