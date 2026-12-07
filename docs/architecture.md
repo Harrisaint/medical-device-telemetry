@@ -50,7 +50,7 @@ sequenceDiagram
     participant D as PostgreSQL
     K->>C: Record at partition p, offset n
     C->>C: Validate original bytes
-    C->>D: BEGIN; INSERT telemetry or quarantine
+    C->>D: Begin transaction and insert telemetry or quarantine
     D-->>C: COMMIT succeeds
     C->>K: Synchronous commit of offset n+1 for p
     K-->>C: Offset acknowledged
@@ -69,14 +69,14 @@ sequenceDiagram
     participant C as Consumer
     participant D as PostgreSQL
     K->>C: Record n
-    C->>D: Insert event UUID; COMMIT
+    C->>D: Insert event UUID and commit
     D-->>C: Durable row
     C-xK: Offset acknowledgment fails
     C->>C: Exit without processing later records
     Note over K,D: Kafka checkpoint can lag the committed database write
     K->>C: Restart receives record n again
     C->>D: INSERT ... ON CONFLICT DO NOTHING
-    D-->>C: Existing row retained; transaction commits
+    D-->>C: Existing row retained and transaction committed
     C->>K: Commit offset n+1
     K-->>C: Acknowledged
 ```

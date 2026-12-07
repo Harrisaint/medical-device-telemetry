@@ -1,6 +1,6 @@
 # Verification evidence — December 7, 2026
 
-This file separates executed checks, historical observations, and environments not yet verified. No public GitHub repository, remote, or hosted workflow was created during preparation.
+This file separates executed checks, historical observations, and environments not yet verified. The local verification records were collected before publication; the publication follow-up below records the first hosted checks.
 
 ## Environment and isolation
 
@@ -102,7 +102,7 @@ Timing runs from producer launch to observed SQL count and committed partition c
 
 ## CI status and platform limits
 
-The workflow is implemented but **has not run on GitHub**. Windows/PowerShell is the verified host workflow; hosted Ubuntu/PowerShell Core execution remains unverified until the first hosted run. Container code executes in Linux in both designs. There is no performance gate or passing badge.
+Windows/PowerShell was verified during local preparation. The hosted Ubuntu 24.04/PowerShell Core core job subsequently [passed](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47777484405); the Airflow job is manually dispatched and its current outcome is available in [Actions](https://github.com/Harrisaint/medical-device-telemetry/actions/workflows/ci.yml). Container code executes in Linux in both designs. There is no performance gate or passing badge.
 
 Actions are pinned to upstream release commits: [checkout v5.0.0](https://github.com/actions/checkout/commit/08c6903cd8c0fde910a37f88322edcfb5dd907a8) and [upload-artifact v4.6.2](https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02). Diagnostics exclude Airflow standalone logs and replace known environment credentials before saving.
 
@@ -110,6 +110,14 @@ Actions are pinned to upstream release commits: [checkout v5.0.0](https://github
 
 The final diagnostics collector saves only service/state/health/exit-code fields from Compose status, excluding labels with host bind-mount paths. Earlier saved diagnostics were sanitized while preserving their original status observations. A final scan includes repeated-backslash Windows paths as well as current credential values and common token/private-key patterns. Screenshots were visually reviewed. Local `.env*`, `.tools/`, and the temporary browser profile remain ignored.
 
-The original benchmark and resource snapshot are unchanged. No license, GitHub remote, repository, or push was created. Existing commit-author email remains public metadata if the history is published. Both isolated verification stacks were stopped while preserving their volumes; the original development containers remain stopped and preserved.
+The original benchmark and resource snapshot are unchanged. During local preparation, no license, GitHub remote, repository, or push was created. Publication was subsequently approved. Existing commit-author email remains in the published metadata. Both isolated verification stacks were stopped while preserving their volumes; the original development containers remain stopped and preserved.
 
 The [machine-readable publication review](../results/publication-review.json) records the scan scope and observed outcomes. Superseded preparation objects may remain in local Git reflogs; they are not reachable through the publication branch or isolated worktree and are not included by a normal branch push.
+
+## Publication follow-up
+
+The approved snapshot `5f739f3` was published as `main` to the owner's empty public repository, preserving all nine approved commits. No other branch or tag was pushed. Repository description and topics were configured, and anonymous downloads of documentation, screenshots, and benchmark JSON matched their Git blob identities.
+
+The [first hosted core run](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47776636613) failed while writing `/results/unit.xml`: Linux bind mounts retained the runner user's ownership while the test container used UID 10001. Verification now supplies the host UID/GID only for test containers on Unix. The application runtime identity remains unchanged. The [next hosted core run](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47777484405) passed.
+
+GitHub rendering also exposed unescaped semicolons in two Mermaid sequence-message labels. Those labels were rewritten without semicolons; the diagram semantics are unchanged. The main architecture flowchart, analytics flowchart, and UTC lookback Gantt rendered successfully during the initial browser review. Current diagrams are available in [architecture](architecture.md).

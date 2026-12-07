@@ -53,7 +53,7 @@ Exact dependencies are in `requirements/`; image builds execute `pip check`. No 
 
 ## Quick start from a fresh clone
 
-The supported local workflow is **Windows PowerShell with Docker Desktop using Linux containers**. Publication verification used PowerShell 5.1, Docker Desktop 4.100.1, Engine 29.9.3, and Compose 5.7.1, with 16 CPUs and about 7.36 GiB allocated to Docker. Allow disk headroom for images and build cache; the complete stack includes a 2 GiB Airflow container. Other host platforms have not yet been verified.
+The supported local workflow is **Windows PowerShell with Docker Desktop using Linux containers**. Publication verification used PowerShell 5.1, Docker Desktop 4.100.1, Engine 29.9.3, and Compose 5.7.1, with 16 CPUs and about 7.36 GiB allocated to Docker. Core correctness checks have also passed on hosted Ubuntu 24.04 with PowerShell Core. Allow disk headroom for images and build cache; the complete stack includes a 2 GiB Airflow container.
 
 From PowerShell:
 
@@ -158,7 +158,7 @@ JUnit XML, a step manifest, and sanitized diagnostics are written under `results
 
 The suite contains **42 unit cases and 11 integration cases**. Integration tests cover real Kafka delivery, persistence, malformed records, duplicates, replay, database interruption, acknowledgment failure, graceful shutdown, rebalances, dashboard queries, and denied permissions. Additional PowerShell checks verify volume persistence, Airflow windows/rollback, and failure-path fixture cleanup. [Recorded verification](docs/verification.md) distinguishes actual runs from unverified environments.
 
-[GitHub Actions](.github/workflows/ci.yml) defines core checks on pushes/PRs and a heavier Airflow job through manual dispatch. It uses PowerShell Core on an Ubuntu runner with Linux Docker, ephemeral credentials, SHA-pinned actions, timeouts, and artifact upload. **A hosted workflow pass has not yet been observed.** No passing CI badge is shown. Performance thresholds are not correctness gates.
+[GitHub Actions](.github/workflows/ci.yml) runs core checks on pushes/PRs and provides a heavier Airflow job through manual dispatch. It uses PowerShell Core on an Ubuntu runner with Linux Docker, ephemeral credentials, SHA-pinned actions, timeouts, and artifact upload. The [hosted core run](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47777484405) passed after correcting Linux report-directory ownership. See [Actions](https://github.com/Harrisaint/medical-device-telemetry/actions/workflows/ci.yml) for current core and manual Airflow outcomes. Performance thresholds are not correctness gates.
 
 ## Benchmark methodology and results
 
