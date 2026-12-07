@@ -36,11 +36,13 @@ Its figures come from stored rows. Recent reporting uses ingestion timestamps, s
 
 ## How would you discuss performance?
 
-The verified run published and acknowledged 10,000 events and persisted 10,000 unique rows in 22.395 seconds, or 446.53 events/s. Describe the exact configuration recorded in `results/benchmark.json`. The wall-clock timer includes publication, group startup, persistence, and Kafka checkpoint confirmation. A configured producer rate is a pacing target. Event-to-ingestion latency includes queueing and cannot isolate Python consumer CPU time. A single laptop run has limited generalizability.
+The original recorded run published and acknowledged 10,000 events and persisted 10,000 unique rows in 22.395 seconds, or 446.53 events/s. Its unchanged artifact is `results/benchmark.json`; it lacks some provenance fields and exact-ID set comparison. New trials under `results/benchmarks/` record those fields and reconcile exact identities and per-partition checkpoints. See `docs/verification.md` for the measured comparison.
+
+The wall-clock timer includes publication, group startup, persistence, and Kafka checkpoint confirmation. It measures finite batch completion rather than steady-state capacity. A configured producer rate is a pacing target. Event-to-insertion latency ends at the INSERT timestamp before database commit; it includes queueing after event generation and is not acknowledgment latency or isolated consumer CPU time. Local runs have limited generalizability.
 
 ## What would you improve next?
 
-Batch transactions and offset commits after measuring their effect on replay and shutdown behavior. Add explicit migrations for later schema changes, service-specific ingestion roles, automated CI, and monitoring of Kafka lag. A production deployment would need replication, access controls, encrypted connections, managed secrets, backups, and load testing appropriate to its requirements.
+Batch transactions and offset commits after measuring their effect on replay and shutdown behavior. Add explicit migrations for later schema changes, service-specific ingestion roles, and monitoring of Kafka lag. Verify the new hosted CI workflow after publication. A production deployment would need replication, access controls, encrypted connections, managed secrets, backups, and load testing appropriate to its requirements.
 
 ## Questions to practice
 

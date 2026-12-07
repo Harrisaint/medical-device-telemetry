@@ -1,0 +1,193 @@
+{
+  "schema_version": 2,
+  "status": "passed",
+  "timestamp_utc": "2026-12-07T07:20:21.190779+00:00",
+  "metadata": {
+    "git_revision": "4892d271983e309ff3ef3b7a6ffcd88df90bdeeb",
+    "tracked_worktree_dirty": true,
+    "source_tree_sha256": "c7895856bb6924f34ad41658e1cf8515fd0944b1a8be7208b773d89108bae8a3",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Benchmark.ps1 -Count 10000 -Rate 1000 -Timeout 180 -Trials 3 -ProjectName mdt-verify-20261207-a -EnvironmentFile .env.publication",
+    "host": {
+      "os": "Microsoft Windows NT 10.0.26300.0",
+      "processor": "AMD Ryzen 7 7840HS with Radeon 780M Graphics",
+      "shell": "5.1.26100.9818"
+    },
+    "docker": {
+      "engine": "29.9.3",
+      "os": "linux",
+      "architecture": "x86_64",
+      "cpus": 16,
+      "memory_bytes": 7899832320,
+      "compose": "5.7.1"
+    },
+    "images": [
+      {
+        "id": "sha256:9df9c8be4096b9cc626bd7cb1f2b8c712eef66c59c615f8c7e6200871ca10bd1",
+        "tags": [
+          "apache/airflow:3.3.2-python3.12"
+        ],
+        "repo_digests": [
+          "apache/airflow@sha256:9df9c8be4096b9cc626bd7cb1f2b8c712eef66c59c615f8c7e6200871ca10bd1"
+        ]
+      },
+      {
+        "id": "sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837",
+        "tags": [
+          "apache/kafka:4.3.1"
+        ],
+        "repo_digests": [
+          "apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837"
+        ]
+      },
+      {
+        "id": "sha256:b3f0a9449b42ac7972511d116a02185b0763e09d9a3c21831b8b08d00c760b3c",
+        "tags": [
+          "mdt-verify-20261207-a-analytics-init:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-analytics-init@sha256:b3f0a9449b42ac7972511d116a02185b0763e09d9a3c21831b8b08d00c760b3c"
+        ]
+      },
+      {
+        "id": "sha256:39d6bef62fec5ddb255e15bc98f40610025bc5f43a67af09e0c36b344ea9f447",
+        "tags": [
+          "mdt-verify-20261207-a-consumer:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-consumer@sha256:39d6bef62fec5ddb255e15bc98f40610025bc5f43a67af09e0c36b344ea9f447"
+        ]
+      },
+      {
+        "id": "sha256:29b23440e252f326aa4ad471e6f1bdb3900111e43efb28039ea35b9469addf41",
+        "tags": [
+          "mdt-verify-20261207-a-dashboard:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-dashboard@sha256:29b23440e252f326aa4ad471e6f1bdb3900111e43efb28039ea35b9469addf41"
+        ]
+      },
+      {
+        "id": "sha256:faae3aae0644c0079f9156623d0def48220ebb9a10f980c835e5b97ef27d9387",
+        "tags": [
+          "mdt-verify-20261207-a-dashboard-tests:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-dashboard-tests@sha256:faae3aae0644c0079f9156623d0def48220ebb9a10f980c835e5b97ef27d9387"
+        ]
+      },
+      {
+        "id": "sha256:47920d23b2322b4fa97fd56716af3fb27135bac3a2718ed971746640d0cd088f",
+        "tags": [
+          "mdt-verify-20261207-a-producer:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-producer@sha256:47920d23b2322b4fa97fd56716af3fb27135bac3a2718ed971746640d0cd088f"
+        ]
+      },
+      {
+        "id": "sha256:2c9d51d47c3fee489eedbd7d4fc1c4a31baaf32349dd3163974592737a3a1301",
+        "tags": [
+          "mdt-verify-20261207-a-producer-tests:latest"
+        ],
+        "repo_digests": [
+          "mdt-verify-20261207-a-producer-tests@sha256:2c9d51d47c3fee489eedbd7d4fc1c4a31baaf32349dd3163974592737a3a1301"
+        ]
+      },
+      {
+        "id": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+        "tags": [
+          "postgres:17.12-bookworm"
+        ],
+        "repo_digests": [
+          "postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7"
+        ]
+      }
+    ],
+    "running_services": [
+      {
+        "Service": "airflow",
+        "State": "running",
+        "Health": "healthy"
+      },
+      {
+        "Service": "consumer",
+        "State": "running",
+        "Health": ""
+      },
+      {
+        "Service": "dashboard",
+        "State": "running",
+        "Health": "healthy"
+      },
+      {
+        "Service": "kafka",
+        "State": "running",
+        "Health": "healthy"
+      },
+      {
+        "Service": "postgres",
+        "State": "running",
+        "Health": "healthy"
+      }
+    ]
+  },
+  "run_id": "4c917722-bb28-40f4-b17b-f8174b492ad9",
+  "count": 10000,
+  "configured_rate_events_s": 1000.0,
+  "seed": 42,
+  "devices": 10,
+  "partitions": 3,
+  "replication_factor": 1,
+  "consumer_processes": 1,
+  "software": {
+    "confluent-kafka": "2.16.2",
+    "psycopg": "3.3.9",
+    "pydantic": "2.12.5",
+    "pytest": "9.0.2"
+  },
+  "python": "3.12.16",
+  "librdkafka": "2.16.0",
+  "event_to_insertion_definition": "ingested_at minus event_at; includes post-generation queueing, ends before DB commit",
+  "per_event_kafka_ack_latency_ms": null,
+  "ack_latency_note": "Per-event broker and offset acknowledgment latencies are not instrumented.",
+  "timing_definition": "before producer process launch through SQL count and per-partition Kafka checkpoint confirmation; includes group join; excludes ID reconciliation and shutdown",
+  "capacity_note": "Finite batch completion throughput, not steady-state or maximum ingestion capacity.",
+  "producer_command": [
+    "/usr/local/bin/python",
+    "-m",
+    "telemetry.producer",
+    "--count",
+    "10000",
+    "--rate",
+    "1000.0",
+    "--seed",
+    "42",
+    "--run-id",
+    "4c917722-bb28-40f4-b17b-f8174b492ad9"
+  ],
+  "published": 10000,
+  "kafka_acknowledged": 10000,
+  "partition_end_offsets": [
+    3000,
+    3000,
+    4000
+  ],
+  "rejected": 0,
+  "duplicates": 0,
+  "failed": 0,
+  "offset_acknowledged": 10000,
+  "elapsed_seconds": 22.965,
+  "observed_batch_events_s": 435.44,
+  "event_to_insertion_p50_ms": 8459.52,
+  "event_to_insertion_p95_ms": 12113.35,
+  "missing_events": 0,
+  "unexpected_events": 0,
+  "expected_id_set_sha256": "c413de29177551af992c988d893c6402959b324ad46f180acb55cb25dd2ea754",
+  "persisted_id_set_sha256": "c413de29177551af992c988d893c6402959b324ad46f180acb55cb25dd2ea754",
+  "unique_rows": 10000,
+  "committed_offsets": [
+    3000,
+    3000,
+    4000
+  ]
+}

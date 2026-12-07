@@ -1,0 +1,8 @@
+{
+  "status": "failed",
+  "phase": "benchmark module import before measurement",
+  "error_type": "ModuleNotFoundError",
+  "error": "No module named 'tests'",
+  "measurement_recorded": false,
+  "recorded_from": "Observed command output during publication preparation; this note was added after diagnosis."
+}

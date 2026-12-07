@@ -1,0 +1,63 @@
+﻿{
+    "timestamp_utc":  "2026-12-07T07:09:37.0174083Z",
+    "revision":  "5d1aced50cdb3c81f8efe98e05df5e1d8db6701e",
+    "project":  "mdt-verify-20261207-a",
+    "airflow_skipped":  false,
+    "steps":  [
+                  {
+                      "name":  "compose",
+                      "status":  "passed",
+                      "seconds":  0.24
+                  },
+                  {
+                      "name":  "build",
+                      "status":  "passed",
+                      "seconds":  7.831
+                  },
+                  {
+                      "name":  "infrastructure",
+                      "status":  "passed",
+                      "seconds":  37.22
+                  },
+                  {
+                      "name":  "infrastructure-failure-cleanup",
+                      "status":  "passed",
+                      "seconds":  18.694
+                  },
+                  {
+                      "name":  "dashboard-setup",
+                      "status":  "passed",
+                      "seconds":  8.778
+                  },
+                  {
+                      "name":  "unit",
+                      "status":  "passed",
+                      "seconds":  1.959
+                  },
+                  {
+                      "name":  "streaming",
+                      "status":  "passed",
+                      "seconds":  76.744
+                  },
+                  {
+                      "name":  "dashboard",
+                      "status":  "passed",
+                      "seconds":  3.539
+                  },
+                  {
+                      "name":  "airflow-startup",
+                      "status":  "passed",
+                      "seconds":  18.601
+                  },
+                  {
+                      "name":  "airflow",
+                      "status":  "passed",
+                      "seconds":  51.385
+                  },
+                  {
+                      "name":  "airflow-failure-cleanup",
+                      "status":  "passed",
+                      "seconds":  60.397
+                  }
+              ]
+}

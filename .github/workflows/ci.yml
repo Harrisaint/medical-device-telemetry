@@ -1,0 +1,76 @@
+name: Correctness checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      airflow:
+        description: Run the heavier Airflow acceptance checks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: correctness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Build and verify with isolated state and ephemeral credentials
+        run: ./scripts/Verify-Project.ps1 -ProjectName "mdt-verify-ci-${{ github.run_id }}-${{ github.run_attempt }}" -EnvironmentFile .env.ci -SkipAirflow
+      - name: Upload test reports and sanitized diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-verification
+          path: results/mdt-verify-ci-*/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Remove this job's isolated containers and volumes
+        if: always()
+        env:
+          COMPOSE_PROJECT_NAME: mdt-verify-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          COMPOSE_ENV_FILES: .env.ci
+        run: |
+          if (Test-Path .env.ci) { docker compose --profile airflow --profile dashboard down --volumes --remove-orphans }
+
+  airflow:
+    if: github.event_name == 'workflow_dispatch' && inputs.airflow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Verify the complete stack including Airflow
+        run: ./scripts/Verify-Project.ps1 -ProjectName "mdt-verify-airflow-${{ github.run_id }}-${{ github.run_attempt }}" -EnvironmentFile .env.ci
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: airflow-verification
+          path: results/mdt-verify-airflow-*/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Remove this job's isolated state
+        if: always()
+        env:
+          COMPOSE_PROJECT_NAME: mdt-verify-airflow-${{ github.run_id }}-${{ github.run_attempt }}
+          COMPOSE_ENV_FILES: .env.ci
+        run: |
+          if (Test-Path .env.ci) { docker compose --profile airflow --profile dashboard down --volumes --remove-orphans }

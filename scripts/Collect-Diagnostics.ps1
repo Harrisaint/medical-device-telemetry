@@ -1,7 +1,11 @@
 param([string]$OutputDirectory = 'results/diagnostics')
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-$lines = @(docker compose ps --all --format json 2>&1)
+$lines = @(docker compose ps --all --format json 2>$null | ForEach-Object {
+    # Full Compose JSON includes labels containing absolute host bind-mount paths.
+    $_ | ConvertFrom-Json | Select-Object Service,State,Health,ExitCode |
+        ConvertTo-Json -Compress
+})
 # Airflow standalone logs contain a generated login password: never collect them.
 $lines += @(docker compose logs --no-color --tail 80 consumer kafka postgres dashboard 2>&1)
 $text = $lines -join "`n"
@@ -14,5 +18,5 @@ if (Test-Path -LiteralPath $envFile) {
         }
     }
 }
-$text = $text -replace '(?i)([A-Z]:[\\/]Users[\\/])[^\s\\/]+', '$1[REDACTED]'
+$text = $text -replace '(?i)[A-Z]:[\\/]+Users[\\/]+[^\\/\s"''<>]+', '[LOCAL_USER]'
 Set-Content -LiteralPath (Join-Path $OutputDirectory 'diagnostics.txt') -Value $text -Encoding UTF8

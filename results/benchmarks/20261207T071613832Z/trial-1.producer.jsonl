@@ -1,0 +1,2 @@
+{"timestamp": "2026-12-07T07:16:18.795690+00:00", "level": "INFO", "event": "producer_started", "topic": "phase3-test-8ccf6df09aba4ceb9b54a5ddf2dd2254", "run_id": "2767d360-f68f-4abd-8f50-bac5b03a78b3", "device_count": 10, "rate": 1000.0, "count": 1000, "invalid_rate": 0.0}
+{"timestamp": "2026-12-07T07:16:19.799333+00:00", "level": "INFO", "event": "producer_finished", "topic": "phase3-test-8ccf6df09aba4ceb9b54a5ddf2dd2254", "queued": 1000, "acknowledged": 1000, "failed": 0, "invalid_queued": 0, "outstanding": 0, "stopped": false, "elapsed_seconds": 1.004, "success": true}

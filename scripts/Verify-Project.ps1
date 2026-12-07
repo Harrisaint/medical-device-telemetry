@@ -14,6 +14,7 @@ foreach ($name in 'COMPOSE_PROJECT_NAME','COMPOSE_ENV_FILES','AIRFLOW_PORT','DAS
     $old[$name] = [Environment]::GetEnvironmentVariable($name)
 }
 $reportDir = Join-Path $repo "results/$ProjectName"
+if (Test-Path -LiteralPath $reportDir) { throw 'Result directory already exists; choose a new project name to preserve evidence.' }
 New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
 $steps = @()
 $ownsProject = $false
