@@ -30,7 +30,8 @@ def trend(rows, metric, unit):
 st.set_page_config(page_title="Device telemetry | Operations", layout="wide")
 st.title("Device telemetry")
 st.caption("Synthetic robotic-device data · Local operations dashboard · UTC")
-hours = st.sidebar.selectbox("Time window", [1, 6, 24, 72], format_func=lambda value: f"Last {value} hour{'s' if value != 1 else ''}")
+hours = st.sidebar.selectbox("Time window", [0.25, 1, 6, 24, 72], index=1,
+                             format_func=lambda value: "Last 15 minutes" if value == 0.25 else f"Last {value} hour{'s' if value != 1 else ''}")
 st.sidebar.button("Refresh data", width="stretch")
 
 try:

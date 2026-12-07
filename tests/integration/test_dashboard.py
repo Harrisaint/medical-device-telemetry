@@ -75,3 +75,7 @@ def test_readonly_queries_and_rendered_filters(database):
     assert not app.exception
     assert [metric.value for metric in app.metric] == ['1', '2', '1']
     assert app.metric[2].label == 'Quarantine · all devices'
+    app.sidebar.selectbox[0].select(0.25).run()
+    assert not app.exception
+    assert app.sidebar.selectbox[0].value == 0.25
+    assert [metric.value for metric in app.metric] == ['1', '2', '1']

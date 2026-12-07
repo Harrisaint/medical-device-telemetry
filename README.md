@@ -88,13 +88,13 @@ docker compose run --rm producer --count 100 --rate 20 --seed 42
 docker compose logs --tail 20 consumer
 ```
 
-For a populated visual demo, publish a synthetic hour of event history plus deliberately invalid records:
+For the sustained workload shown in the overview, publish at three paced rates with a small invalid-record probability:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Seed-Demo.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-DashboardDemo.ps1
 ```
 
-This sends 1,300 valid records across ten devices and 20 invalid records through Kafka. It uses recent UTC timestamps, not a database import. Wait for ingestion, open Streamlit, choose a one-hour or six-hour window, and press **Refresh data**. Repeating the command adds another synthetic batch.
+This publishes 7,200 records across ten devices at targets of 5, 10, and 15 events/s for four minutes each, with a 1% invalid-record probability. All timestamps are current and every record passes through Kafka. Select **Last 15 minutes** and press **Refresh data** after ingestion catches up. This visual demonstration is separate from performance benchmarks; repeating it adds more records. The older `Seed-Demo.ps1` remains available for event-time history, but its fast batches naturally produce insertion spikes.
 
 To refresh completed hours immediately rather than waiting for the schedule:
 
