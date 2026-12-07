@@ -2,7 +2,15 @@
 
 A local synthetic telemetry pipeline built with Python, Kafka, PostgreSQL, Airflow, and Streamlit. It demonstrates streaming ingestion, strict validation, replay-safe storage, and independently scheduled SQL analytics.
 
-All devices, procedures, and measurements are fictional. This is a data engineering portfolio project, not a clinical monitoring system or a model of a proprietary device.
+All devices, procedures, and measurements are fictional. The system supports local data engineering experiments; it is not a clinical monitoring system or a model of a proprietary device.
+
+## Results at a glance
+
+- **Correctness:** 53 automated test cases (42 unit and 11 integration), with recorded clean-environment verification and [passing hosted CI](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47778257367).
+- **Reconciliation:** 40,000 events across four 10,000-event benchmark trials, with exact expected/persisted event-ID sets matching and zero missing or unexpected IDs.
+- **Throughput:** approximately 444 events/s as the arithmetic mean of the four trial rates (401.11–479.66 events/s). This measures finite batch completion, not maximum or steady-state capacity.
+
+See [test evidence](docs/verification.md) and [benchmark methodology and results](#benchmark-methodology-and-results) for conditions, artifacts, and limitations.
 
 ## Engineering highlights
 
@@ -10,7 +18,7 @@ All devices, procedures, and measurements are fictional. This is a data engineer
 - **Real service tests:** database outages, failed acknowledgments, duplicates, replay, shutdown, and consumer rebalances are exercised against local Kafka and PostgreSQL.
 - **Independent analytics:** hourly UTC SQL refreshes a three-hour lookback and rolls back on failed quality checks.
 - **Read-only operations view:** event and insertion clocks are labeled explicitly; original quarantine payloads are inaccessible to the dashboard role.
-- **Measured evidence:** four new 10,000-event runs reconciled every expected UUID, with 401.11–479.66 events/s observed batch-completion throughput. See [benchmark evidence](#benchmark-methodology-and-results) for conditions and the original result.
+- **Measured evidence:** four 10,000-event runs reconciled every expected UUID, with 401.11–479.66 events/s observed batch-completion throughput. See [benchmark evidence](#benchmark-methodology-and-results) for conditions and the original result.
 
 ![Rendered dashboard with synthetic telemetry](docs/images/dashboard-overview.png)
 
@@ -35,7 +43,7 @@ flowchart LR
 
 Kafka and PostgreSQL run on the Compose network without host-published ports. Data uses named volumes; only the UI ports bind to loopback. Airflow metadata uses a separate database on the same PostgreSQL server.
 
-[Detailed architecture](docs/architecture.md) covers the commit sequence, replay, database keys, roles, quarantine, and late arrivals. [Interview guide](docs/interview-guide.md) explains the tradeoffs.
+[Detailed architecture](docs/architecture.md) covers the commit sequence, replay, database keys, roles, quarantine, and late arrivals. [Design decisions and engineering tradeoffs](docs/interview-guide.md) explains the recovery and operational choices.
 
 ## Technology stack
 
@@ -53,7 +61,7 @@ Exact dependencies are in `requirements/`; image builds execute `pip check`. No 
 
 ## Quick start from a fresh clone
 
-The supported local workflow is **Windows PowerShell with Docker Desktop using Linux containers**. Publication verification used PowerShell 5.1, Docker Desktop 4.100.1, Engine 29.9.3, and Compose 5.7.1, with 16 CPUs and about 7.36 GiB allocated to Docker. Core correctness checks have also passed on hosted Ubuntu 24.04 with PowerShell Core. Allow disk headroom for images and build cache; the complete stack includes a 2 GiB Airflow container.
+The supported local workflow is **Windows PowerShell with Docker Desktop using Linux containers**. Recorded local verification used PowerShell 5.1, Docker Desktop 4.100.1, Engine 29.9.3, and Compose 5.7.1, with 16 CPUs and about 7.36 GiB allocated to Docker. Core correctness checks have also passed on hosted Ubuntu 24.04 with PowerShell Core. Allow disk headroom for images and build cache; the complete stack includes a 2 GiB Airflow container.
 
 From PowerShell:
 
@@ -158,7 +166,7 @@ JUnit XML, a step manifest, and sanitized diagnostics are written under `results
 
 The suite contains **42 unit cases and 11 integration cases**. Integration tests cover real Kafka delivery, persistence, malformed records, duplicates, replay, database interruption, acknowledgment failure, graceful shutdown, rebalances, dashboard queries, and denied permissions. Additional PowerShell checks verify volume persistence, Airflow windows/rollback, and failure-path fixture cleanup. [Recorded verification](docs/verification.md) distinguishes actual runs from unverified environments.
 
-[GitHub Actions](.github/workflows/ci.yml) runs core checks on pushes/PRs and provides a heavier Airflow job through manual dispatch. It uses PowerShell Core on an Ubuntu runner with Linux Docker, ephemeral credentials, SHA-pinned actions, timeouts, and artifact upload. The [hosted core run](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47777484405) passed after correcting Linux report-directory ownership. See [Actions](https://github.com/Harrisaint/medical-device-telemetry/actions/workflows/ci.yml) for current core and manual Airflow outcomes. Performance thresholds are not correctness gates.
+[GitHub Actions](.github/workflows/ci.yml) runs core checks on pushes/PRs and provides a heavier Airflow job through manual dispatch. It uses PowerShell Core on an Ubuntu runner with Linux Docker, ephemeral credentials, SHA-pinned actions, timeouts, and artifact upload. The [hosted core run](https://github.com/Harrisaint/medical-device-telemetry/actions/runs/47777484405) passed on Ubuntu with Linux containers. See [Actions](https://github.com/Harrisaint/medical-device-telemetry/actions/workflows/ci.yml) for current core and manual Airflow outcomes. Performance thresholds are not correctness gates.
 
 ## Benchmark methodology and results
 
@@ -182,9 +190,9 @@ New timestamped artifacts under `results/benchmarks/` include UTC time, Git revi
 
 The historical result is preserved unchanged. Its timestamp, exact revision, and image IDs were not recorded and have not been invented. New measurements and their conditions are summarized in [verification evidence](docs/verification.md).
 
-The first three trials ran sequentially on the documented Windows/Docker allocation with Airflow, the dashboard, and the normal consumer present; their median was 458.60 events/s. They recorded a dirty worktree during publication preparation. A separate clean-checkout run recorded 401.11 events/s. All artifacts retain their conditions, revision, source digest, and image identifiers. The variation, including the lower clean-checkout result, is not evidence of a controlled performance improvement.
+The first three trials ran sequentially on the documented Windows/Docker allocation with Airflow, the dashboard, and the normal consumer present; their median was 458.60 events/s. They recorded a dirty worktree during development. A separate clean-checkout run recorded 401.11 events/s. All artifacts retain their conditions, revision, source digest, and image identifiers. The variation, including the lower clean-checkout result, is not evidence of a controlled performance improvement.
 
-Throughput is **finite batch completion**, timed from producer launch through SQL count and Kafka checkpoint confirmation, including group join. It does not establish maximum or steady-state ingestion capacity. A configured 1,000 events/s is a publication target, not a measured ingestion rate.
+Throughput is **finite batch completion**, timed from producer launch through SQL count and Kafka checkpoint confirmation, including group join. It does not establish maximum or steady-state ingestion capacity. A configured 1,000 events/s is a producer pacing target, not a measured ingestion rate.
 
 Event-to-insertion latency is `ingested_at - event_at`: it includes queueing after generation and ends before database commit. Per-event broker and offset acknowledgment latency are not instrumented. The historical p50/p95 were 8,462.70/11,570.51 ms; the original artifact calls these ingestion latency. Sequential database and offset commits allow backlog under faster publication.
 
@@ -219,4 +227,4 @@ docker compose --profile airflow --profile dashboard stop
 docker compose --profile airflow --profile dashboard down
 ```
 
-`docker compose down --volumes` permanently deletes the selected project's Kafka, PostgreSQL, and Airflow-log volumes. Use it only for disposable isolated state after confirming the project name. No license has been added pending the owner's choice.
+`docker compose down --volumes` permanently deletes the selected project's Kafka, PostgreSQL, and Airflow-log volumes. Use it only for disposable isolated state after confirming the project name. No project license is currently specified.
