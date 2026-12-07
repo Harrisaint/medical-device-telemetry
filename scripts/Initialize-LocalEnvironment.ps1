@@ -1,5 +1,14 @@
+param([string]$EnvironmentFile = '.env')
 $ErrorActionPreference = 'Stop'
-$path = Join-Path $PSScriptRoot '../.env'
+$path = [IO.Path]::GetFullPath((Join-Path (Get-Location) $EnvironmentFile))
+$workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path + [IO.Path]::DirectorySeparatorChar
+if (-not $path.StartsWith($workspace, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'The environment file must stay inside this repository.'
+}
+$filename = [IO.Path]::GetFileName($path)
+if (($filename -ne '.env' -and $filename -notlike '.env.*') -or $filename -eq '.env.example') {
+    throw 'Use an ignored .env or .env.* filename for local credentials.'
+}
 if (Test-Path -LiteralPath $path) {
     $contents = Get-Content -LiteralPath $path -Raw
 } else {
@@ -22,4 +31,4 @@ try {
 } finally {
     $rng.Dispose()
 }
-Write-Output 'Local credentials are configured in the ignored .env file.'
+Write-Output 'Local credentials are configured in the ignored environment file.'

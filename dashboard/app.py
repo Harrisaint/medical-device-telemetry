@@ -47,7 +47,8 @@ except (psycopg.Error, KeyError):
 m1, m2, m3 = st.columns(3)
 m1.metric("Reporting in last 5 minutes", f"{snapshot['reporting']:,}")
 m2.metric("Accepted events · all time", f"{snapshot['accepted']:,}")
-m3.metric("Quarantine · selected window", f"{snapshot['quarantined']:,}")
+m3.metric("Quarantine · all devices", f"{snapshot['quarantined']:,}")
+m3.caption("Selected time window; unaffected by the device filter.")
 
 st.markdown("#### Data freshness")
 fresh, ingest, aggregate = st.columns(3)

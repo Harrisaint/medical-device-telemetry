@@ -18,6 +18,7 @@ from confluent_kafka.admin import AdminClient, NewTopic
 from psycopg import sql
 
 from telemetry.simulator import Simulator, encode_event
+from tests.process_helpers import captured_process, process_logs
 
 BROKER = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 PARTITIONS = 3
@@ -49,8 +50,8 @@ def connect(database):
                            options="-c timezone=UTC -c statement_timeout=5000")
 
 
-@pytest.fixture
-def scenario():
+@contextmanager
+def isolated_scenario():
     suffix = uuid4().hex
     staged = Scenario(f"phase3_{suffix}", f"phase3-test-{suffix}", f"phase3-group-{suffix}")
     name = sql.Identifier(staged.database)
@@ -69,24 +70,26 @@ def scenario():
             control.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(name))
 
 
+@pytest.fixture
+def scenario():
+    with isolated_scenario() as staged:
+        yield staged
+
+
 @contextmanager
-def running_consumer(scenario, group=None, fail_ack=False):
+def running_consumer(scenario, group=None, fail_ack=False, log_path=None):
     command = ["-c", FAIL_ACK] if fail_ack else ["-m", "telemetry.consumer"]
     env = {**os.environ, "KAFKA_TOPIC": scenario.topic, "POSTGRES_DB": scenario.database,
            "CONSUMER_GROUP_ID": group or scenario.group}
-    with subprocess.Popen([sys.executable, *command], env=env, stderr=subprocess.PIPE, text=True) as process:
-        try:
-            yield process
-        finally:
-            if process.poll() is None:
-                process.kill()
-                process.communicate(timeout=5)
+    with captured_process([sys.executable, *command], env=env, log_path=log_path) as process:
+        yield process
 
 
 def finish(process, expected_exit=0, terminate=False):
     if terminate:
         process.terminate()
-    _, logs = process.communicate(timeout=35)
+    process.wait(timeout=35)
+    logs = process_logs(process)
     assert process.returncode == expected_exit, logs
     messages = [json.loads(line) for line in logs.splitlines()]
     summary = next(message for message in messages if message["event"] == "consumer_finished")
@@ -129,7 +132,7 @@ def await_condition(predicate, message, process=None, timeout=25):
     deadline = monotonic() + timeout
     while monotonic() < deadline:
         if process is not None and process.poll() is not None:
-            _, logs = process.communicate(timeout=5)
+            logs = process_logs(process)
             pytest.fail(f"Consumer exited before {message}: {logs}")
         if predicate():
             return

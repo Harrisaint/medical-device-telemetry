@@ -17,10 +17,13 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/con
     && python -m pip check
 
 FROM consumer-base AS tests
+ENV PYTHONPATH=/app:/app/src
 COPY requirements/test.txt ./requirements/test.txt
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements/test.txt \
     && python -m pip check
 COPY tests/unit ./tests/unit
+COPY tests/__init__.py tests/process_helpers.py ./tests/
+COPY airflow/healthcheck.py ./airflow/healthcheck.py
 COPY tests/integration/*.py ./tests/integration/
 COPY sql/migrations/001_initial.sql ./sql/migrations/001_initial.sql
 USER 10001:10001

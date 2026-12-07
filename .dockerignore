@@ -13,7 +13,11 @@
 !src/
 !src/telemetry/
 !src/telemetry/*.py
+!airflow/
+!airflow/healthcheck.py
 !tests/
+!tests/__init__.py
+!tests/process_helpers.py
 !tests/unit/
 !tests/unit/*.py
 !tests/integration/

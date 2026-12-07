@@ -1,4 +1,5 @@
 # Run from the project root. Recreates service containers while preserving their volumes.
+param([guid]$FixtureId = [guid]::NewGuid(), [switch]$InjectFailureAfterFixtures)
 $ErrorActionPreference = 'Stop'
 $started = [Diagnostics.Stopwatch]::StartNew()
 
@@ -62,9 +63,11 @@ $tables = Invoke-Sql "SELECT to_regclass('public.telemetry_events'), to_regclass
 if ($tables -cne 'telemetry_events|quarantined_events') { throw 'Expected both initial PostgreSQL tables.' }
 Write-Output 'PASS Kafka and PostgreSQL healthy; KRaft leader 1, telemetry.v1 with 3 partitions and replication factor 1, and both SQL tables'
 
-$eventId = [guid]::NewGuid()
+$eventId = $FixtureId
 $smokeTopic = "phase1-smoke-$eventId"
 $message = "phase1-persistence-$eventId"
+$verificationFailed = $false
+try {
 Invoke-KafkaTool kafka-topics @('--create', '--topic', $smokeTopic, '--partitions', '1', '--replication-factor', '1', '--config', 'retention.ms=3600000')
 $message | docker compose exec -T kafka env 'KAFKA_HEAP_OPTS=-Xms32m -Xmx128m' /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic $smokeTopic --command-property delivery.timeout.ms=15000 --command-property request.timeout.ms=5000 --command-property max.block.ms=15000
 Assert-DockerExit 'Kafka console producer'
@@ -78,6 +81,7 @@ VALUES ('$eventId', 'smoke-device', '2026-01-01T00:00:00Z', 36.5, 1.2, 0.4, 'smo
 "@
 Assert-SqlRow $eventId
 Write-Output 'PASS PostgreSQL write and read'
+if ($InjectFailureAfterFixtures) { throw 'Injected failure after fixture creation' }
 
 $originalContainers = @(docker compose ps -q kafka postgres)
 Assert-DockerExit 'Original container IDs'
@@ -98,7 +102,21 @@ Initialize-TelemetryTopic
 if ((Get-TelemetryTopicId) -cne $topicId) { throw 'The topic initializer changed the existing topic.' }
 Write-Output 'PASS recreated containers preserved the telemetry topic ID, Kafka message, and PostgreSQL row'
 Write-Output 'PASS topic initialization can be rerun'
-
-Invoke-KafkaTool kafka-topics @('--delete', '--topic', $smokeTopic)
-Invoke-Sql "DELETE FROM telemetry_events WHERE event_id = '$eventId';"
+} catch {
+    $verificationFailed = $true
+    throw
+} finally {
+    # Attempt both cleanups even if one fails; never hide the original test failure.
+    $cleanupErrors = @()
+    try {
+        Start-Services
+        Invoke-KafkaTool kafka-topics @('--delete', '--if-exists', '--topic', $smokeTopic)
+    } catch { $cleanupErrors += 'Kafka fixture cleanup failed' }
+    try { Invoke-Sql "DELETE FROM telemetry_events WHERE event_id = '$eventId';" }
+    catch { $cleanupErrors += 'PostgreSQL fixture cleanup failed' }
+    if ($cleanupErrors.Count) {
+        if ($verificationFailed) { Write-Warning ($cleanupErrors -join '; ') }
+        else { throw ($cleanupErrors -join '; ') }
+    }
+}
 Write-Output ('PASS Phase 1 verification completed in {0:F1}s; core services are running.' -f $started.Elapsed.TotalSeconds)

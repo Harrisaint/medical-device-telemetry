@@ -1,6 +1,8 @@
 # Run from the project root with Airflow and the streaming consumer running.
+param([guid]$RunId = [guid]::NewGuid(), [switch]$InjectFailureAfterIngestion)
 $ErrorActionPreference = 'Stop'
 $fixtureDb = 'phase4_' + [guid]::NewGuid().ToString('N')
+& (Join-Path $PSScriptRoot '../../scripts/Wait-Airflow.ps1')
 
 function Invoke-Sql($sql, $database = '') {
     $sql | docker compose exec -T -e "PGDATABASE=$database" postgres sh -ec 'PGPASSWORD=$POSTGRES_PASSWORD PGUSER=$POSTGRES_USER PGDATABASE=${PGDATABASE:-$POSTGRES_DB} exec psql -h 127.0.0.1 -XqAt -v ON_ERROR_STOP=1'
@@ -56,7 +58,6 @@ CREATE TRIGGER fixture_skip BEFORE INSERT ON hourly_device_metrics FOR EACH ROW 
 docker compose stop airflow
 if ($LASTEXITCODE -ne 0) { throw 'Could not stop Airflow for independence test' }
 try {
-    $runId = [guid]::NewGuid()
     docker compose run --rm producer --count 1 --seed 42 --run-id $runId
     if ($LASTEXITCODE -ne 0) { throw 'Producer failed while Airflow was stopped' }
     $deadline = (Get-Date).AddSeconds(20)
@@ -66,8 +67,17 @@ try {
         Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $deadline)
     if ($stored -ne '1') { throw 'Expected streaming ingestion to continue while Airflow was stopped' }
+    if ($InjectFailureAfterIngestion) { throw 'Injected failure after independence fixture ingestion' }
     Write-Output 'PASS live Kafka-to-PostgreSQL ingestion while Airflow was stopped'
 } finally {
-    docker compose start airflow
-    if ($LASTEXITCODE -ne 0) { throw 'Could not restart Airflow' }
+    # Stop consumption before deleting: a failed test must not race an in-flight insert.
+    docker compose stop consumer
+    if ($LASTEXITCODE -ne 0) { throw 'Could not stop consumer for fixture cleanup' }
+    try {
+        Invoke-Sql "DELETE FROM telemetry_events WHERE procedure_id LIKE 'sim-$($runId.ToString('N'))-%';"
+    } finally {
+        docker compose start consumer airflow
+        if ($LASTEXITCODE -ne 0) { throw 'Could not restore streaming and Airflow services' }
+    }
 }
+& (Join-Path $PSScriptRoot '../../scripts/Wait-Airflow.ps1')

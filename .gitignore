@@ -8,3 +8,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+.tools/
+.browser-profile/
+# Raw local browser logs may include machine-specific data.
+results/**/*.browser.log

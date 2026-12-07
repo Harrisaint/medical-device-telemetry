@@ -155,11 +155,18 @@ services:
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
       - ./airflow/metadata_uri.py:/opt/project/metadata_uri.py:ro
+      - ./airflow/healthcheck.py:/opt/project/healthcheck.py:ro
       - ./sql/analytics:/opt/project/analytics:ro
       - airflow-logs:/opt/airflow/logs
     ports:
-      - 127.0.0.1:8080:8080
+      - 127.0.0.1:${AIRFLOW_PORT:-8080}:8080
     mem_limit: 2g
+    healthcheck:
+      test: [CMD, python, /opt/project/healthcheck.py]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 18
 
   dashboard:
     profiles: [dashboard]
@@ -174,7 +181,7 @@ services:
       TELEMETRY_DB: ${POSTGRES_DB:-telemetry}
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
     ports:
-      - 127.0.0.1:8501:8501
+      - 127.0.0.1:${DASHBOARD_PORT:-8501}:8501
     mem_limit: 512m
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
